@@ -1,0 +1,12 @@
+.git
+config.yml
+*.env
+.env*
+*api-key
+**/__pycache__
+ai_news.json
+entries.json
+feeds_status.json
+roundup_sources_*.json
+roundup_failed_*.txt
+temp.md

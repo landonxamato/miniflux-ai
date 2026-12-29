@@ -3,12 +3,18 @@ name: miniflux_ai docker image
 on:
   push:
     branches:
-      - "**"
+      - main
   release:
     types: [published]
+  workflow_dispatch:
+
+concurrency:
+  group: publish-miniflux-ai
+  cancel-in-progress: false
 
 jobs:
   build-and-push:
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     permissions:
       packages: write
@@ -39,12 +45,10 @@ jobs:
           images: |
             ghcr.io/${{ github.repository }}
           tags: |
-            # main
-            type=raw,value=edge
-            # release tag
+            type=raw,value=edge,enable=${{ github.ref == 'refs/heads/main' }}
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+            type=sha,format=long
             type=semver,pattern={{version}},enable=${{ startsWith(github.ref, 'refs/tags/') }}
-            # add latest tag when release
-            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/') }}
 
       - name: Build and push Docker image
         id: push
