@@ -8,18 +8,21 @@ import schedule
 from common import Config, logger
 from services.feeds_status_service import ensure_miniflux_feed, generate_feeds_status, resolve_feeds_status_url
 from myapp import app
-from core import fetch_unread_entries, generate_daily_news
+from core import generate_daily_news
+
+# Local change (2026-12-19): the per-article polling loop (fetch_unread_entries,
+# which runs the summary/translate agents and rewrites entries) is removed.
+# The daily roundup collects the last 24 hours of entries itself.
 
 config = Config()
 miniflux_client = miniflux.Client(config.miniflux_base_url, api_key=config.miniflux_api_key)
 while True:
     try:
-        alive = miniflux_client.me()
+        miniflux_client.me()
         logger.info('Successfully connected to Miniflux!')
         break
     except Exception as e:
         logger.error('Cannot connect to Miniflux: %s' % e)
-        # logger.error(e.args[0].content)
         time.sleep(3)
 
 
@@ -29,18 +32,14 @@ def resolve_ai_news_url():
     return config.ai_news_url.rstrip('/') + '/rss/ai-news'
 
 def my_schedule():
-    if config.miniflux_schedule_interval:
-        interval = config.miniflux_schedule_interval
-    else:
-        interval = 15 if config.miniflux_webhook_secret else 1
-    schedule.every(interval).minutes.do(fetch_unread_entries, config, miniflux_client)
-    schedule.run_all()
+    if config.agents:
+        logger.warning('agents are configured but per-article processing is disabled in this build')
 
     if config.ai_news_schedule:
         ensure_miniflux_feed(miniflux_client, resolve_ai_news_url(), 'ai_news')
         for ai_schedule in config.ai_news_schedule:
             schedule.every().day.at(ai_schedule).do(generate_daily_news, miniflux_client)
-            logger.info(f"Successfully added the ai_news schedule: {ai_schedule}")
+            logger.info(f"Successfully added the ai_news schedule: {ai_schedule} ({time.strftime('%Z')})")
 
     if config.feeds_status_enabled:
         ensure_miniflux_feed(miniflux_client, resolve_feeds_status_url(config.feeds_status_url), 'feeds_status')
