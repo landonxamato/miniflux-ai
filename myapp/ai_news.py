@@ -55,7 +55,7 @@ def miniflux_ai_news():
         fe = fg.add_entry()
         fe.id('https://ai-news.miniflux' + time.strftime('%Y-%m-%d-%H-%M'))
         fe.link(href='https://ai-news.miniflux' + time.strftime('%Y-%m-%d-%H-%M'))
-        fe.title(f"{'Morning' if datetime.today().hour < 12 else 'Nightly'} Newsᴬᴵ for you - {time.strftime('%Y-%m-%d')}")
+        fe.title(f"Daily news roundup - {time.strftime('%Y-%m-%d')}")
         fe.description(markdown.markdown(ai_news))
 
     result = fg.rss_str(pretty=True)
